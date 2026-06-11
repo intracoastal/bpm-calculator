@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OP-XY BPM Calculator</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #333;
+      --accent: #e8ff00;
+      --accent-dim: #b8cc00;
+      --text: #f0f0f0;
+      --text-dim: #888;
+      --positive: #00e5a0;
+      --negative: #ff5566;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 28px 24px;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 18px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.4rem;
+      padding: 10px 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    .unit {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    /* Result display */
+    .result-main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 22px 16px 18px;
+    }
+
+    .result-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .result-value {
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+
+    .result-value.up   { color: var(--positive); }
+    .result-value.down { color: var(--negative); }
+    .result-value.zero { color: var(--accent); }
+
+    .result-direction {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .result-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .cell-label {
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .cell-value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Speed ratio bar */
+    .ratio-row {
+      margin-top: 18px;
+    }
+
+    .ratio-bar-bg {
+      background: var(--surface2);
+      border-radius: 4px;
+      height: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ratio-bar-fill {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.3s, left 0.3s, background 0.3s;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.6rem;
+      color: var(--text-dim);
+    }
+
+    /* Instructions */
+    .instructions {
+      font-size: 0.75rem;
+      line-height: 1.7;
+      color: var(--text-dim);
+    }
+
+    .instructions strong {
+      color: var(--text);
+    }
+
+    .instructions .step {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .step-num {
+      color: var(--accent);
+      flex-shrink: 0;
+      width: 18px;
+    }
+
+    .hint-box {
+      background: var(--surface2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 14px;
+      font-size: 0.7rem;
+      line-height: 1.6;
+      color: var(--text-dim);
+      margin-top: 14px;
+    }
+
+    .hint-box strong { color: var(--accent); }
+
+    /* Tap tempo */
+    #tap-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-top: 8px;
+    }
+    #tap-btn:hover { border-color: var(--accent); background: #2a2a2a; }
+    #tap-btn:active { background: #333; }
+
+    .tap-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+    .tap-row .field { flex: 1; min-width: 100px; }
+
+    footer {
+      margin-top: 32px;
+      font-size: 0.6rem;
+      color: #444;
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>OP-XY BPM Calculator</h1>
+  <p>pitch-shift loop samples to match your project tempo</p>
+</header>
+
+<!-- Input card -->
+<div class="card">
+  <div class="card-title">Tempo</div>
+
+  <div class="field-row">
+    <div class="field">
+      <label>Project BPM</label>
+      <input type="number" id="target-bpm" value="135" min="20" max="999" step="0.1" />
+      <span class="unit">target tempo</span>
+    </div>
+    <div class="field">
+      <label>Sample BPM</label>
+      <input type="number" id="sample-bpm" value="140" min="20" max="999" step="0.1" />
+      <span class="unit">original tempo</span>
+    </div>
+  </div>
+
+  <div class="tap-row">
+    <div class="field" style="flex:0 0 auto;">
+      <label>Tap tempo into</label>
+      <select id="tap-target" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:0.85rem;padding:9px 10px;outline:none;">
+        <option value="sample">Sample BPM</option>
+        <option value="target">Project BPM</option>
+      </select>
+    </div>
+    <div>
+      <button id="tap-btn">TAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result card -->
+<div class="card" id="result-card">
+  <div class="card-title">OP-XY Pitch Adjustment</div>
+
+  <div class="result-main">
+    <div class="result-label">Semitones to shift</div>
+    <div class="result-value" id="semitone-display">—</div>
+    <div class="result-direction" id="direction-display"></div>
+  </div>
+
+  <div class="result-grid">
+    <div class="result-cell">
+      <div class="cell-label">Semitones</div>
+      <div class="cell-value" id="cell-semitones">—</div>
+    </div>
+    <div class="result-cell">
+      <div class="cell-label">Cents</div>
+      <div class="cell-value" id="cell-cents">—</div>
+    </div>
+    <div class="result-cell">
+      <div class="cell-label">Speed ratio</div>
+      <div class="cell-value" id="cell-ratio">—</div>
+    </div>
+  </div>
+
+  <div class="ratio-row">
+    <div class="ratio-bar-bg">
+      <div class="ratio-bar-fill" id="ratio-bar" style="width:0%;left:50%;"></div>
+    </div>
+    <div class="ratio-labels">
+      <span>-2 st</span>
+      <span>center</span>
+      <span>+2 st</span>
+    </div>
+  </div>
+</div>
+
+<!-- How-to card -->
+<div class="card">
+  <div class="card-title">How to dial it in on OP-XY</div>
+  <div class="instructions">
+    <div class="step"><span class="step-num">1</span><span>Load your loop into a <strong>sampler track</strong> on the OP-XY.</span></div>
+    <div class="step"><span class="step-num">2</span><span>Hold <strong>SHIFT</strong> and press the track's key to open the sample parameters.</span></div>
+    <div class="step"><span class="step-num">3</span><span>Navigate to the <strong>PITCH</strong> parameter (encoder 1 / knob A on the parameter page).</span></div>
+    <div class="step"><span class="step-num">4</span><span>Dial in the <strong>semitone</strong> value shown above. Each full click = 1 semitone; the fine adjustment handles cents.</span></div>
+    <div class="step"><span class="step-num">5</span><span>Enable <strong>loop mode</strong> on the sample so it loops seamlessly in sync.</span></div>
+  </div>
+
+  <div class="hint-box" id="hint-box">
+    Enter both BPM values above and the adjustment will appear here.
+  </div>
+</div>
+
+<footer>OP-XY BPM Calculator &mdash; pitch math: 12 &times; log&#8322;(target / sample)</footer>
+
+<script>
+  // --- Tap tempo ---
+  let taps = [];
+  document.getElementById('tap-btn').addEventListener('click', () => {
+    const now = performance.now();
+    taps.push(now);
+    if (taps.length > 8) taps.shift();
+    if (taps.length >= 2) {
+      const intervals = [];
+      for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i-1]);
+      const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+      const bpm = Math.round((60000 / avg) * 10) / 10;
+      const field = document.getElementById('tap-target').value === 'sample' ? 'sample-bpm' : 'target-bpm';
+      document.getElementById(field).value = bpm;
+      calculate();
+    }
+    // reset after 3s of silence
+    clearTimeout(window._tapTimer);
+    window._tapTimer = setTimeout(() => { taps = []; }, 3000);
+  });
+
+  // --- Core calculation ---
+  function calculate() {
+    const target = parseFloat(document.getElementById('target-bpm').value);
+    const sample = parseFloat(document.getElementById('sample-bpm').value);
+
+    if (!target || !sample || sample <= 0 || target <= 0) return;
+
+    const ratio = target / sample;
+    const totalSemitones = 12 * Math.log2(ratio);
+    const wholeSemitones = Math.round(totalSemitones);  // nearest semitone
+    const exactCents = totalSemitones * 100;             // total in cents
+    const centsRemainder = Math.round((totalSemitones - Math.trunc(totalSemitones)) * 100);
+
+    // Display
+    const display = document.getElementById('semitone-display');
+    const dirDisplay = document.getElementById('direction-display');
+
+    const sign = totalSemitones > 0.005 ? '+' : totalSemitones < -0.005 ? '' : '';
+    display.textContent = sign + totalSemitones.toFixed(2);
+
+    if (totalSemitones > 0.01) {
+      display.className = 'result-value up';
+      dirDisplay.textContent = 'pitch UP — sample was slower than project';
+    } else if (totalSemitones < -0.01) {
+      display.className = 'result-value down';
+      dirDisplay.textContent = 'pitch DOWN — sample was faster than project';
+    } else {
+      display.className = 'result-value zero';
+      dirDisplay.textContent = 'no adjustment needed';
+    }
+
+    document.getElementById('cell-semitones').textContent =
+      (totalSemitones >= 0 ? '+' : '') + totalSemitones.toFixed(3);
+    document.getElementById('cell-cents').textContent =
+      (exactCents >= 0 ? '+' : '') + Math.round(exactCents) + '¢';
+    document.getElementById('cell-ratio').textContent = ratio.toFixed(4) + '×';
+
+    // Ratio bar: map ±2 semitones to 0–100%
+    const barPct = Math.min(Math.max((totalSemitones / 4 + 0.5) * 100, 0), 100);
+    const bar = document.getElementById('ratio-bar');
+    const center = 50;
+    if (barPct >= center) {
+      bar.style.left = center + '%';
+      bar.style.width = (barPct - center) + '%';
+      bar.style.background = 'var(--positive)';
+    } else {
+      bar.style.left = barPct + '%';
+      bar.style.width = (center - barPct) + '%';
+      bar.style.background = 'var(--negative)';
+    }
+
+    // Hint
+    const semI = Math.trunc(totalSemitones);
+    const centR = Math.round((totalSemitones - semI) * 100);
+    let hint = '';
+    if (Math.abs(totalSemitones) < 0.01) {
+      hint = `<strong>No change needed.</strong> Your sample is already at ${sample} BPM — a perfect match.`;
+    } else {
+      const semStr = semI !== 0 ? `<strong>${semI > 0 ? '+' : ''}${semI} semitone${Math.abs(semI) !== 1 ? 's' : ''}</strong>` : '';
+      const centStr = centR !== 0 ? `<strong>${centR > 0 ? '+' : ''}${centR} cents</strong>` : '';
+      const parts = [semStr, centStr].filter(Boolean).join(' and ');
+      hint = `Set pitch to <strong>${(totalSemitones >= 0 ? '+' : '') + totalSemitones.toFixed(2)} st</strong> total`;
+      if (parts) hint += ` — that is ${parts}`;
+      hint += `.<br><br>This shifts playback speed from <strong>${sample} BPM → ${target} BPM</strong> (${(ratio * 100).toFixed(2)}% speed).`;
+      if (Math.abs(totalSemitones) > 3) {
+        hint += `<br><br>⚠ Large shift (${Math.abs(totalSemitones).toFixed(1)} st) — consider resampling at the correct pitch for best audio quality.`;
+      }
+    }
+    document.getElementById('hint-box').innerHTML = hint;
+  }
+
+  document.getElementById('target-bpm').addEventListener('input', calculate);
+  document.getElementById('sample-bpm').addEventListener('input', calculate);
+
+  // Initial run
+  calculate();
+</script>
+</body>
+</html>
